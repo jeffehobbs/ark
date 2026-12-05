@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>ARK — neon brick breaker</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230a0a1a'/%3E%3Crect x='4' y='6' width='7' height='4' fill='%23ff3355'/%3E%3Crect x='13' y='6' width='7' height='4' fill='%23ffcc00'/%3E%3Crect x='22' y='6' width='7' height='4' fill='%2333ccff'/%3E%3Crect x='4' y='12' width='7' height='4' fill='%2333ff99'/%3E%3Crect x='13' y='12' width='7' height='4' fill='%23cc66ff'/%3E%3Crect x='22' y='12' width='7' height='4' fill='%23ff9933'/%3E%3Ccircle cx='16' cy='23' r='3' fill='%23ffffff'/%3E%3Crect x='8' y='27' width='16' height='3' rx='1.5' fill='%2300eeff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="game" width="480" height="640"></canvas>
+  <div id="scanlines"></div>
+
+  <div id="hud-buttons">
+    <button id="btn-pause" class="hud-btn" aria-label="Pause" title="Pause (P)">❚❚</button>
+    <button id="btn-mute" class="hud-btn" aria-label="Mute" title="Mute (M)">♪</button>
+  </div>
+
+  <div id="overlay-title" class="overlay">
+    <div class="panel">
+      <h1 class="game-title">A R K</h1>
+      <p class="subtitle">A NEON BRICK BREAKER TRIBUTE</p>
+      <p class="story">The starship <span class="hl-cyan">ARKANOID</span> has fallen to the
+      shapeless horror <span class="hl-red">D&amp;Ouml;H</span>. You pilot the last escape
+      pod — the <span class="hl-yellow">VAUS</span> — a ship shaped like a paddle.
+      Smash the crystal grid. Catch the capsules. Beat back the void.</p>
+      <div class="hiscore">HIGH SCORE <span id="title-hiscore">0</span></div>
+      <button id="btn-start" class="big-btn">INSERT COIN ▶</button>
+      <p class="controls-hint">← → / A D move · SPACE launch<br>TOUCH: drag to move · tap to launch</p>
+    </div>
+  </div>
+
+  <div id="overlay-pause" class="overlay hidden">
+    <div class="panel">
+      <h2 class="pause-title">PAUSED</h2>
+      <button id="btn-resume" class="big-btn">RESUME</button>
+      <button id="btn-quit" class="big-btn alt">QUIT TO TITLE</button>
+    </div>
+  </div>
+
+  <div id="overlay-gameover" class="overlay hidden">
+    <div class="panel">
+      <h2 class="gameover-title">GAME OVER</h2>
+      <p class="final-score">SCORE <span id="final-score">0</span></p>
+      <p id="new-hiscore" class="new-hiscore hidden">★ NEW HIGH SCORE ★</p>
+      <button id="btn-again" class="big-btn">PLAY AGAIN</button>
+      <button id="btn-title" class="big-btn alt">TITLE SCREEN</button>
+    </div>
+  </div>
+</div>
+<script src="js/levels.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
