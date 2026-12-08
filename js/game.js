@@ -850,11 +850,56 @@
   // ---------------------------------------------------------------- render
   const FONT = '"Press Start 2P", monospace';
 
+  // Baked sprites: shadowBlur/gradient glows are expensive on mobile Safari,
+  // so glow effects are rendered once into offscreen canvases and blitted.
+  const SPRITE_SS = 2; // supersample factor
+  function makeSprite(w, h, draw) {
+    const c = document.createElement('canvas');
+    c.width = Math.ceil(w * SPRITE_SS);
+    c.height = Math.ceil(h * SPRITE_SS);
+    const g = c.getContext('2d');
+    g.scale(SPRITE_SS, SPRITE_SS);
+    draw(g);
+    return c;
+  }
+
+  let ballSprite = null, orbSprite = null;
+  const brickSprites = {};
+  function buildSprites() {
+    const pad = 10;
+    const glowBall = (g, r, blur, c0, c1) => {
+      g.shadowColor = c1; g.shadowBlur = blur;
+      const gr = g.createRadialGradient(r + pad - 2, r + pad - 2, 1, r + pad, r + pad, r);
+      gr.addColorStop(0, c0); gr.addColorStop(1, c1);
+      g.fillStyle = gr;
+      g.beginPath(); g.arc(r + pad, r + pad, r, 0, Math.PI * 2); g.fill();
+    };
+    ballSprite = makeSprite(BALL_R * 2 + pad * 2, BALL_R * 2 + pad * 2,
+      (g) => glowBall(g, BALL_R, 12, '#ffffff', '#9adfff'));
+    orbSprite = makeSprite(ORB_R * 2 + pad * 2, ORB_R * 2 + pad * 2,
+      (g) => glowBall(g, ORB_R, 14, '#ffd0d8', '#ff3355'));
+    const bw = BRICK_W - 2, bh = BRICK_H - 2;
+    for (const ch of Object.keys(BRICK_COLORS)) {
+      brickSprites[ch] = makeSprite(bw, bh, (g) => {
+        g.globalAlpha = ch === 'X' ? 0.9 : 1;
+        g.fillStyle = BRICK_COLORS[ch];
+        g.fillRect(0, 0, bw, bh);
+        g.globalAlpha = 0.35; g.fillStyle = '#ffffff'; g.fillRect(0, 0, bw, 3);
+        g.globalAlpha = 0.25; g.fillStyle = '#000000'; g.fillRect(0, bh - 3, bw, 3);
+        g.globalAlpha = 1;
+        if (ch === 'X') {
+          g.fillStyle = '#39404d';
+          g.fillRect(3, 6, 3, 3); g.fillRect(bw - 6, 6, 3, 3);
+        }
+      });
+    }
+  }
+
   function drawText(text, x, y, size, color, align = 'left', glow = 0) {
     ctx.font = `${size}px ${FONT}`;
     ctx.textAlign = align;
     ctx.textBaseline = 'middle';
-    if (glow > 0) {
+    if (glow > 0 && !lowFx) {
       ctx.shadowColor = color;
       ctx.shadowBlur = glow;
     }
@@ -878,28 +923,16 @@
   }
 
   function drawBrick(b) {
-    const color = BRICK_COLORS[b.ch] || '#fff';
-    ctx.save();
-    if (b.flash > 0) {
-      ctx.shadowColor = '#ffffff';
-      ctx.shadowBlur = 12;
+    const spr = brickSprites[b.ch];
+    if (spr) {
+      ctx.drawImage(spr, b.x + 1, b.y + 1, b.w - 2, b.h - 2);
+    } else {
+      ctx.fillStyle = BRICK_COLORS[b.ch] || '#fff';
+      ctx.fillRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2);
     }
-    ctx.fillStyle = color;
-    ctx.globalAlpha = b.ch === 'X' ? 0.9 : 1;
-    ctx.fillRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2);
-    // bevel
-    ctx.globalAlpha = 0.35;
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(b.x + 1, b.y + 1, b.w - 2, 3);
-    ctx.globalAlpha = 0.25;
-    ctx.fillStyle = '#000000';
-    ctx.fillRect(b.x + 1, b.y + b.h - 4, b.w - 2, 3);
-    ctx.globalAlpha = 1;
-    // steel rivets
-    if (b.ch === 'X') {
-      ctx.fillStyle = '#39404d';
-      ctx.fillRect(b.x + 4, b.y + 7, 3, 3);
-      ctx.fillRect(b.x + b.w - 7, b.y + 7, 3, 3);
+    if (b.flash > 0) {
+      ctx.fillStyle = `rgba(255,255,255,${Math.min(1, b.flash * 5).toFixed(2)})`;
+      ctx.fillRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2);
     }
     // boss core HP pips
     if (b.isCore) {
@@ -926,7 +959,7 @@
     g.addColorStop(0.45, '#00eeff');
     g.addColorStop(1, '#0077aa');
     ctx.shadowColor = '#00eeff';
-    ctx.shadowBlur = 14;
+    ctx.shadowBlur = lowFx ? 0 : 14;
     ctx.fillStyle = g;
     roundRect(x, y, paddle.w, PADDLE_H, 7);
     ctx.fill();
@@ -939,7 +972,7 @@
     if (tNow < fx.laserUntil) {
       ctx.fillStyle = '#ff3355';
       ctx.shadowColor = '#ff3355';
-      ctx.shadowBlur = 10;
+      ctx.shadowBlur = lowFx ? 0 : 10;
       ctx.fillRect(x + 1, y - 5, 6, 6);
       ctx.fillRect(x + paddle.w - 7, y - 5, 6, 6);
       ctx.shadowBlur = 0;
@@ -968,32 +1001,32 @@
 
   function drawBall(b) {
     // trail
-    for (let i = 0; i < b.trail.length; i++) {
-      const t = b.trail[i];
-      const a = (i / b.trail.length) * 0.35;
-      ctx.fillStyle = `rgba(0,238,255,${a.toFixed(2)})`;
+    if (!lowFx) {
+      for (let i = 0; i < b.trail.length; i++) {
+        const t = b.trail[i];
+        const a = (i / b.trail.length) * 0.35;
+        ctx.fillStyle = `rgba(0,238,255,${a.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(t.x, t.y, BALL_R * (0.4 + 0.6 * (i / b.trail.length)), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    if (ballSprite) {
+      const s = BALL_R * 2 + 20;
+      ctx.drawImage(ballSprite, b.x - BALL_R - 10, b.y - BALL_R - 10, s, s);
+    } else {
+      ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.arc(t.x, t.y, BALL_R * (0.4 + 0.6 * (i / b.trail.length)), 0, Math.PI * 2);
+      ctx.arc(b.x, b.y, BALL_R, 0, Math.PI * 2);
       ctx.fill();
     }
-    ctx.save();
-    ctx.shadowColor = '#ffffff';
-    ctx.shadowBlur = 12;
-    const g = ctx.createRadialGradient(b.x - 2, b.y - 2, 1, b.x, b.y, BALL_R);
-    g.addColorStop(0, '#ffffff');
-    g.addColorStop(1, '#9adfff');
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(b.x, b.y, BALL_R, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
   }
 
   function drawCapsule(c) {
     const info = POWERUP_INFO[c.ch];
     ctx.save();
     ctx.shadowColor = info.color;
-    ctx.shadowBlur = 10;
+    ctx.shadowBlur = lowFx ? 0 : 10;
     ctx.fillStyle = info.color;
     roundRect(c.x - 13, c.y - 8, 26, 16, 8);
     ctx.fill();
@@ -1012,7 +1045,7 @@
     ctx.rotate(rd.angle);
     ctx.strokeStyle = '#ff9933';
     ctx.shadowColor = '#ff9933';
-    ctx.shadowBlur = 12;
+    ctx.shadowBlur = lowFx ? 0 : 12;
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     const n = rd.shape === 'tri' ? 3 : rd.shape === 'dia' ? 4 : 6;
@@ -1028,17 +1061,15 @@
   }
 
   function drawOrb(o) {
-    ctx.save();
-    ctx.shadowColor = '#ff3355';
-    ctx.shadowBlur = 14;
-    const g = ctx.createRadialGradient(o.x, o.y, 1, o.x, o.y, ORB_R);
-    g.addColorStop(0, '#ffd0d8');
-    g.addColorStop(1, '#ff3355');
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(o.x, o.y, ORB_R, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+    if (orbSprite) {
+      const s = ORB_R * 2 + 20;
+      ctx.drawImage(orbSprite, o.x - ORB_R - 10, o.y - ORB_R - 10, s, s);
+    } else {
+      ctx.fillStyle = '#ff3355';
+      ctx.beginPath();
+      ctx.arc(o.x, o.y, ORB_R, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   function drawHUD() {
@@ -1181,15 +1212,24 @@
 
   // ---------------------------------------------------------------- loop
   let lastT = performance.now();
+  let frameEma = 1 / 60; // EMA of raw frame time (s), for adaptive quality
+  let lowFx = false;
   function frame(now) {
-    const dt = Math.min((now - lastT) / 1000, 1 / 30);
+    const raw = (now - lastT) / 1000;
+    // clamp generously: slow devices must run at real-time speed, not slow-mo
+    const dt = Math.min(raw, 0.1);
     lastT = now;
+    if (raw > 0 && raw < 0.5) frameEma += (raw - frameEma) * 0.08;
+    // hysteresis so quality doesn't flicker around the threshold
+    if (frameEma > 0.026) lowFx = true;
+    else if (frameEma < 0.020) lowFx = false;
     if (state !== 'paused') update(dt);
     render();
     requestAnimationFrame(frame);
   }
 
   // boot
+  buildSprites();
   $('title-hiscore').textContent = hiscore;
   showOverlay('title');
   requestAnimationFrame(frame);
@@ -1203,6 +1243,8 @@
     lives: () => lives,
     ballX: () => (balls.length ? balls[0].x : paddle.x),
     ballsStuck: () => balls.filter((b) => b.stuck).length,
+    ballSpeed: () => (balls.length ? Math.hypot(balls[0].vx, balls[0].vy) : 0),
+    _power: (ch) => applyPowerup(ch),
     paddleX: () => paddle.x,
     brickCount: () => bricks.filter((b) => b.alive).length,
     _clearDestructibles() {
