@@ -50,6 +50,9 @@ body {
     inset 0 0 80px rgba(0, 0, 20, 0.6);
 }
 
+/* Hide the mouse cursor while the ball is in play (class toggled by JS) */
+#game.hide-cursor { cursor: none; }
+
 /* CRT scanlines */
 /* Plain source-over alpha, NOT mix-blend-mode: blending a layer over the
    animating canvas forces a full-region recomposite every frame on iOS.

@@ -1224,6 +1224,7 @@
   let lastT = performance.now();
   let frameEma = 1 / 60; // EMA of raw frame time (s), for adaptive quality
   let lowFx = false;
+  let cursorHidden = false;
   function frame(now) {
     const raw = (now - lastT) / 1000;
     // clamp generously: slow devices must run at real-time speed, not slow-mo
@@ -1235,6 +1236,13 @@
     else if (frameEma < 0.020) lowFx = false;
     if (state !== 'paused') update(dt);
     render();
+    // hide the mouse cursor while the ball is in play; menus and overlays
+    // keep it visible so buttons stay clickable
+    const hideCursor = state === 'playing' || state === 'levelclear' || state === 'bossdown';
+    if (hideCursor !== cursorHidden) {
+      cursorHidden = hideCursor;
+      canvas.classList.toggle('hide-cursor', hideCursor);
+    }
     requestAnimationFrame(frame);
   }
 
