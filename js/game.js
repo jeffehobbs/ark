@@ -164,6 +164,13 @@
     paddle.x = ((e.clientX - rect.left) / rect.width) * W;
   });
 
+  canvas.addEventListener('mousedown', (e) => {
+    if (state !== 'playing') return;
+    e.preventDefault();
+    ArkAudio.resume();
+    launchBalls();
+  });
+
   canvas.addEventListener('touchstart', (e) => {
     e.preventDefault();
     ArkAudio.resume();
@@ -1195,6 +1202,7 @@
     score: () => score,
     lives: () => lives,
     ballX: () => (balls.length ? balls[0].x : paddle.x),
+    ballsStuck: () => balls.filter((b) => b.stuck).length,
     paddleX: () => paddle.x,
     brickCount: () => bricks.filter((b) => b.alive).length,
     _clearDestructibles() {

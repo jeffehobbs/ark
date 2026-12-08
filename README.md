@@ -35,6 +35,7 @@ break DÖOH's cores, time flows backwards and the journey has only begun.
 | `P` | Pause |
 | `M` | Mute |
 | Mouse move | Move paddle |
+| Mouse click | Launch ball |
 | Touch drag | Move paddle |
 | Quick tap | Launch ball |
 
