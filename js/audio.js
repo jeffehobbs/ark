@@ -25,7 +25,7 @@ const ArkAudio = (() => {
     sfxBus.gain.value = 0.55;
     sfxBus.connect(master);
     musicBus = ctx.createGain();
-    musicBus.gain.value = 0.30;
+    musicBus.gain.value = 0.24;
     musicBus.connect(master);
     return true;
   }
@@ -42,7 +42,7 @@ const ArkAudio = (() => {
     if (!ctx || muted) return;
     const {
       type = 'square', f0 = 440, f1 = f0, t = 0.08, vol = 0.5,
-      when = 0, bus = sfxBus, curve = 'exp',
+      when = 0, bus = sfxBus, curve = 'exp', atk = 0.005,
     } = opts;
     const t0 = ctx.currentTime + when;
     const osc = ctx.createOscillator();
@@ -54,7 +54,9 @@ const ArkAudio = (() => {
     } else if (f1 !== f0) {
       osc.frequency.linearRampToValueAtTime(Math.max(1, f1), t0 + t);
     }
-    g.gain.setValueAtTime(vol, t0);
+    // soft attack keeps pads mellow; near-instant for SFX
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(vol, t0 + atk);
     g.gain.exponentialRampToValueAtTime(0.001, t0 + t);
     osc.connect(g); g.connect(bus);
     osc.start(t0); osc.stop(t0 + t + 0.02);
@@ -125,22 +127,30 @@ const ArkAudio = (() => {
     catch() { blip({ type: 'triangle', f0: 300, f1: 520, t: 0.08, vol: 0.3 }); },
   };
 
-  // --- music: 16-step A-minor loop, lookahead scheduler ------------------
-  const BASS = [45, 45, 57, 45, 45, 45, 57, 45, 41, 41, 53, 41, 43, 43, 55, 43];
-  const LEAD = [69, 72, 76, 72, 69, 72, 76, 72, 65, 69, 72, 69, 67, 71, 74, 76];
-  const BPM = 132;
+  // --- music: mellow 16-step loop (Am7 - Fmaj7 - Cmaj7 - G7), lookahead ---
+  // Slow tempo, whole-note bass, soft sine pads, triangle lead, no drums.
+  const BASS_ROOTS = [45, 41, 48, 43]; // A2 F2 C3 G2
+  const PAD = [[60, 64, 67], [57, 60, 65], [64, 67, 71], [59, 62, 67]];
+  const LEAD = [69, 72, 76, 72, 65, 69, 72, 69, 64, 67, 71, 67, 62, 67, 71, 74];
+  const BPM = 84;
   const STEP_DUR = 60 / BPM / 4; // 16th notes
 
   function scheduleStep(step, t) {
     const when = t - ctx.currentTime;
-    // bass — triangle
-    blip({ type: 'triangle', f0: midi(BASS[step]), t: STEP_DUR * 0.9, vol: 0.5, when, bus: musicBus, curve: 'lin' });
-    // lead arp — quiet square, only on odd bars
-    if (step % 2 === 0) {
-      blip({ type: 'square', f0: midi(LEAD[step]), t: STEP_DUR * 1.6, vol: 0.10, when, bus: musicBus, curve: 'lin' });
+    const bar = (step >> 2) & 3;
+    const beat = step & 3;
+    // bass — one warm whole note per bar
+    if (beat === 0) {
+      blip({ type: 'triangle', f0: midi(BASS_ROOTS[bar]), t: STEP_DUR * 3.4, vol: 0.4, when, bus: musicBus, curve: 'lin', atk: 0.02 });
+      // pad — soft sine chord swelling under the bar
+      for (const n of PAD[bar]) {
+        blip({ type: 'sine', f0: midi(n), t: STEP_DUR * 3.8, vol: 0.045, when, bus: musicBus, curve: 'lin', atk: 0.12 });
+      }
     }
-    // hats
-    if (step % 4 === 2) noise({ t: 0.03, vol: 0.05, when, hp: 6000, bus: musicBus });
+    // lead — gentle triangle arpeggio on 8ths
+    if (step % 2 === 0) {
+      blip({ type: 'triangle', f0: midi(LEAD[step]), t: STEP_DUR * 1.7, vol: 0.09, when, bus: musicBus, curve: 'lin', atk: 0.03 });
+    }
   }
 
   function scheduler() {

@@ -23,7 +23,8 @@ break DÖOH's cores, time flows backwards and the journey has only begun.
 - Floating raider ships worth 500 points (they drop capsules too)
 - Combo scoring — chain bricks without touching the paddle for up to an x8
   multiplier
-- All sound is synthesized live with WebAudio: SFX + a 132 BPM chiptune loop
+- All sound is synthesized live with WebAudio: SFX + a mellow 84 BPM
+  chiptune loop (Am7 – Fmaj7 – Cmaj7 – G7 with soft sine pads)
 - High score saved in `localStorage`
 
 ## Controls
