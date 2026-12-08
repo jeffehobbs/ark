@@ -44,7 +44,6 @@ body {
   height: 100%;
   background: transparent;
   touch-action: none;
-  border-radius: 6px;
   box-shadow:
     0 0 24px rgba(0, 238, 255, 0.25),
     0 0 64px rgba(255, 51, 204, 0.12),
@@ -52,18 +51,19 @@ body {
 }
 
 /* CRT scanlines */
+/* Plain source-over alpha, NOT mix-blend-mode: blending a layer over the
+   animating canvas forces a full-region recomposite every frame on iOS.
+   For black stripes, source-over is visually identical to multiply. */
 #scanlines {
   pointer-events: none;
   position: absolute;
   inset: 0;
-  border-radius: 6px;
   background: repeating-linear-gradient(
     to bottom,
     rgba(0, 0, 0, 0) 0px,
     rgba(0, 0, 0, 0) 2px,
     rgba(0, 0, 0, 0.14) 3px
   );
-  mix-blend-mode: multiply;
 }
 
 /* HUD buttons (pause / mute) */
