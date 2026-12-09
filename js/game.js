@@ -292,6 +292,7 @@
     $('final-score').textContent = score;
     $('new-hiscore').classList.toggle('hidden', !isNew);
     showOverlay('gameover');
+    if (window.HighScores) HighScores.check('ark', score);
   }
 
   function baseSpeed() {
@@ -1250,6 +1251,9 @@
   buildSprites();
   $('title-hiscore').textContent = hiscore;
   showOverlay('title');
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
   requestAnimationFrame(frame);
 
   // debug/test hook — read-only getters plus a few helpers for the smoke test
