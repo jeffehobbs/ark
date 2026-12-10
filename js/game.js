@@ -57,6 +57,7 @@
 
   // ---------------------------------------------------------------- state
   let state = 'title'; // title | playing | levelclear | bossdown | gameover | paused
+  let demoActive = false; // attract mode: the demo AI plays behind the carousel
   let prevState = 'title'; // state before pause
   let tNow = 0; // game clock (s), frozen while paused
   let levelIndex = 0; // 0..7 normal, 8 = boss
@@ -258,6 +259,7 @@
   }
 
   function pauseGame() {
+    if (demoActive) return; // attract mode never pauses (tab-blur stays inert)
     if (state !== 'playing') return;
     prevState = state;
     state = 'paused';
@@ -1275,4 +1277,84 @@
     _jumpToBoss() { levelIndex = LEVELS.length; loadLevel(); },
     _killAllCores() { for (const b of bricks) if (b.isCore) b.alive = false; },
   };
+
+  // ---------------------------------------------------------------- attract mode
+  // Self-playing demo behind the title overlay: the paddle perfectly tracks the
+  // ball, stuck balls auto-launch, and a silent restart replaces game over
+  // (no SFX, no hiscore write, no overlay, no HighScores.check).
+  let offAttract = null;
+  let demoLaunchT = 0;
+
+  function demoReset() {
+    score = 0;
+    lives = 3;
+    loop = 0;
+    levelIndex = 0;
+    loadLevel();
+    state = 'playing';
+  }
+
+  function demoAI(dt) {
+    if (state !== 'playing') { demoLaunchT = 0; return; }
+    // launch stuck balls after a short beat (looks intentional, not robotic)
+    let stuck = 0;
+    for (const b of balls) if (b.stuck) stuck++;
+    if (stuck > 0) {
+      demoLaunchT += dt;
+      if (demoLaunchT > 0.7) { launchBalls(); demoLaunchT = 0; }
+    } else {
+      demoLaunchT = 0;
+    }
+    // perfect paddle tracking: follow the lowest ball
+    if (balls.length) {
+      let target = balls[0].x;
+      let lowest = -1;
+      for (const b of balls) { if (b.y > lowest) { lowest = b.y; target = b.x; } }
+      paddle.x = clamp(target, paddle.w / 2, W - paddle.w / 2);
+    }
+  }
+
+  const origUpdate = update;
+  update = function (dt) {
+    if (demoActive) {
+      try { demoAI(dt); } catch (err) { /* demo must never break the page */ }
+    }
+    return origUpdate(dt);
+  };
+
+  const origGameOver = gameOver;
+  gameOver = function () {
+    if (demoActive) { demoReset(); return; }
+    origGameOver();
+  };
+
+  function startAttract() {
+    if (demoActive || !window.HighScores) return;
+    demoActive = true;
+    document.body.classList.add('attract');
+    demoReset();
+    HighScores.attract('ark', {
+      rules: [
+        '← → / A D move · SPACE or CLICK launch',
+        'MOUSE moves the paddle · TOUCH: drag to move, tap to launch',
+        'Smash the crystal grid. Catch the capsules.',
+        "Don't let the ball fall — you have 3 lives",
+      ],
+      tagline: 'A Neon Brick Breaker Tribute',
+      prompt: 'INSERT COIN',
+    });
+    offAttract = HighScores.onFirstInput(endAttract);
+  }
+
+  function endAttract() {
+    if (!demoActive) return;
+    demoActive = false;
+    document.body.classList.remove('attract');
+    HighScores.attractStop();
+    if (offAttract) { offAttract(); offAttract = null; }
+    state = 'title'; // starfield-only render branch; demo entities freeze but are never drawn
+    showOverlay('title');
+  }
+
+  startAttract();
 })();
