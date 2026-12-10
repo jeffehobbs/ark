@@ -14,21 +14,21 @@
  */
 'use strict';
 
-const CACHE_NAME = 'ark-shell-20261209b';
+const CACHE_NAME = 'ark-shell-20261209c';
 
 const SHELL = [
   './',
   './index.html',
-  './css/style.css?v=20261209b',
-  './js/levels.js?v=20261209b',
-  './js/audio.js?v=20261209b',
-  './js/game.js?v=20261209b',
-  './highscores.js?v=20261209b',
-  './manifest.webmanifest?v=20261209b',
-  './icon-192.png?v=20261209b',
-  './icon-512.png?v=20261209b',
-  './icon-maskable-512.png?v=20261209b',
-  './apple-touch-icon.png?v=20261209b'
+  './css/style.css?v=20261209c',
+  './js/levels.js?v=20261209c',
+  './js/audio.js?v=20261209c',
+  './js/game.js?v=20261209c',
+  './highscores.js?v=20261209c',
+  './manifest.webmanifest?v=20261209c',
+  './icon-192.png?v=20261209c',
+  './icon-512.png?v=20261209c',
+  './icon-maskable-512.png?v=20261209c',
+  './apple-touch-icon.png?v=20261209c'
 ];
 
 const FONT_CSS_URL = 'https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap';
