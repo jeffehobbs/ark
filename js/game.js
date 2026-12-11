@@ -1348,8 +1348,7 @@
   function onAttractScreen(name) {
     if (name === 'demo') demoStart();
     else if (name === 'title') demoStop();
-    // 'scores' / 'rules': the component's opaque screen covers everything;
-    // the demo was already stopped when the cycle passed through 'title'.
+    else hideOverlays(); // scores/rules: hosted screen covers the stage — hide own overlays
   }
 
   function startAttract() {
@@ -1365,6 +1364,7 @@
       tagline: 'A Neon Brick Breaker Tribute',
       prompt: 'INSERT COIN',
       ownTitle: true, // ark has its own title overlay — the game draws it
+      host: '#stage', // attract screens draw inside the game stage, not the viewport
       onScreen: onAttractScreen,
     });
     offAttract = HighScores.onFirstInput(endAttract);
