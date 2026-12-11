@@ -1279,10 +1279,12 @@
   };
 
   // ---------------------------------------------------------------- attract mode
-  // Self-playing demo behind the title overlay: the paddle perfectly tracks the
-  // ball, stuck balls auto-launch, and a silent restart replaces game over
-  // (no SFX, no hiscore write, no overlay, no HighScores.check).
+  // Sequential screens: title (own overlay) → scores → rules → demo, looping.
+  // During the 'demo' screen the paddle perfectly tracks the ball, stuck balls
+  // auto-launch, and a silent restart replaces game over (no SFX, no hiscore
+  // write, no overlay, no HighScores.check).
   let offAttract = null;
+  let attractLive = false;
   let demoLaunchT = 0;
 
   function demoReset() {
@@ -1328,11 +1330,31 @@
     origGameOver();
   };
 
-  function startAttract() {
-    if (demoActive || !window.HighScores) return;
+  // Start a fresh demo game. The demo only runs while the 'demo' screen is up.
+  function demoStart() {
+    if (demoActive) return;
     demoActive = true;
-    document.body.classList.add('attract');
     demoReset();
+    hideOverlays(); // the component hides its own screens for 'demo'
+  }
+
+  // Stop the demo and return to the title state (starfield + own title overlay).
+  function demoStop() {
+    demoActive = false;
+    state = 'title'; // starfield-only render branch; demo entities freeze but are never drawn
+    showOverlay('title');
+  }
+
+  function onAttractScreen(name) {
+    if (name === 'demo') demoStart();
+    else if (name === 'title') demoStop();
+    // 'scores' / 'rules': the component's opaque screen covers everything;
+    // the demo was already stopped when the cycle passed through 'title'.
+  }
+
+  function startAttract() {
+    if (attractLive || !window.HighScores) return;
+    attractLive = true;
     HighScores.attract('ark', {
       rules: [
         '← → / A D move · SPACE or CLICK launch',
@@ -1342,18 +1364,18 @@
       ],
       tagline: 'A Neon Brick Breaker Tribute',
       prompt: 'INSERT COIN',
+      ownTitle: true, // ark has its own title overlay — the game draws it
+      onScreen: onAttractScreen,
     });
     offAttract = HighScores.onFirstInput(endAttract);
   }
 
   function endAttract() {
-    if (!demoActive) return;
-    demoActive = false;
-    document.body.classList.remove('attract');
+    if (!attractLive) return;
+    attractLive = false;
     HighScores.attractStop();
     if (offAttract) { offAttract(); offAttract = null; }
-    state = 'title'; // starfield-only render branch; demo entities freeze but are never drawn
-    showOverlay('title');
+    demoStop(); // back to the title state — the INSERT COIN button takes it from here
   }
 
   startAttract();
